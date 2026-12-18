@@ -348,7 +348,6 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
         <a class="btn btn--red" href="#calendar">До календаря
           <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M6 1v10m0 0L1.5 6.5M6 11l4.5-4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
         </a>
-        <span class="hero__soon" id="soon"></span>
       </div>
     </div>
   </div>
@@ -467,7 +466,10 @@ const CONFIG = {
   // дати відкриття яєць (РРРР-ММ-ДД), по порядку; останнє — Великдень 2 травня 2027
   dates: ['2027-04-18','2027-04-20','2027-04-22','2027-04-24','2027-04-26','2027-04-28','2027-04-30','2027-05-02'],
   endpoint: '',               // URL для відправки email (POST JSON {email, day, date, gift}); порожньо — лише демо
-  storageKey: 'mrgrill-easter-2027'
+  storageKey: 'mrgrill-easter-2027',
+  // ДЕМО для прев'ю: до старту кампанії перше яйце доступне для розбиття,
+  // а відкриття не запам'ятовується (можна пробувати знову). Перед запуском поставте false.
+  demo: true
 };
 /* Подарунок у кожному яйці (по порядку). Тексти-заглушки — замініть на реальні. */
 const GIFTS = [
@@ -487,7 +489,9 @@ const MONTHS = ['січня','лютого','березня','квітня','т�
 const WD = ['Нд','Пн','Вт','Ср','Чт','Пт','Сб'];
 const params = new URLSearchParams(location.search);
 // ?today=2027-04-26 — переглянути сторінку «від імені» іншої дати
-const now = () => { const t = params.get('today'); return t ? new Date(t + 'T12:00:00') : new Date(); };
+const realNow = () => { const t = params.get('today'); return t ? new Date(t + 'T12:00:00') : new Date(); };
+const DEMO = () => CONFIG.demo && realNow() < new Date(CONFIG.dates[0] + 'T00:00:00');
+const now = () => DEMO() ? new Date(CONFIG.dates[0] + 'T12:00:00') : realNow();
 const dayStart = d => new Date(d.getFullYear(), d.getMonth(), d.getDate());
 const DATES = CONFIG.dates.map(s => new Date(s + 'T00:00:00'));
 const startDate = DATES[0];
@@ -538,10 +542,6 @@ function render(){
       <span class="cell__label">${label}</span><span class="cell__sub">${st === 'today' ? 'Натисніть на яйце' : ''}</span>`;
     grid.appendChild(el);
   }
-  // до старту — підказка в hero
-  const soon = $('#soon');
-  if (today < startDate){ soon.innerHTML = `Старт <b>${startDate.getDate()} ${MONTHS[startDate.getMonth()]}</b>`; soon.style.display = 'inline-block'; }
-  else soon.style.display = 'none';
 }
 
 /* ---------- клік по яйцю ---------- */
@@ -615,7 +615,7 @@ $('#form').addEventListener('submit', async e => {
     } else {
       await new Promise(r => setTimeout(r, 700));
     }
-    const s = store.get(); s[current] = { email, at: Date.now() }; store.set(s);
+    if (!DEMO()){ const s = store.get(); s[current] = { email, at: Date.now() }; store.set(s); }
     $('#successMail').textContent = `Надішлемо на ${email} протягом 1–2 днів.`;
     $('#mTitle').textContent = 'Сюрприз уже ваш!';
     $('#modal').classList.add('is-success');
